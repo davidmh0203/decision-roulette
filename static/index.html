@@ -1,0 +1,839 @@
+<!DOCTYPE html>
+<html lang="ko">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>할까말까 결정 룰렛</title>
+    <style>
+      :root {
+        /* 밝고 친근한 색상 팔레트 */
+        --bg: #f8fafc;
+        --panel: #ffffff;
+        --accent: #6366f1;
+        --accent-2: #8b5cf6;
+        --accent-success: #10b981;
+        --accent-warning: #f59e0b;
+        --text: #1e293b;
+        --text-secondary: #475569;
+        --muted: #94a3b8;
+        --border: #e2e8f0;
+        --shadow: rgba(0, 0, 0, 0.1);
+        --shadow-lg: rgba(0, 0, 0, 0.15);
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        padding: 0;
+        font-family: "Inter", system-ui, -apple-system, sans-serif;
+        background: linear-gradient(to bottom, #f1f5f9 0%, #e2e8f0 100%);
+        background-attachment: fixed;
+        color: var(--text);
+        min-height: 100vh;
+        padding: 24px;
+      }
+      nav {
+        max-width: 960px;
+        margin: 0 auto 24px;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 12px 20px;
+        background: rgba(255, 255, 255, 0.95);
+        backdrop-filter: blur(10px);
+        border: 1px solid rgba(255, 255, 255, 0.2);
+        border-radius: 16px;
+        box-shadow: 0 8px 32px var(--shadow);
+      }
+      nav a {
+        color: var(--text);
+        text-decoration: none;
+        padding: 8px 16px;
+        border-radius: 8px;
+        transition: all 0.2s;
+        font-weight: 500;
+      }
+      nav a:hover {
+        background: rgba(99, 102, 241, 0.1);
+        color: var(--accent);
+      }
+      .card {
+        width: 100%;
+        max-width: 960px;
+        margin: 0 auto;
+        background: rgba(255, 255, 255, 0.95);
+        backdrop-filter: blur(10px);
+        border: 1px solid rgba(255, 255, 255, 0.2);
+        border-radius: 24px;
+        padding: 32px;
+        box-shadow: 0 20px 60px var(--shadow-lg);
+      }
+      .header {
+        display: flex;
+        align-items: baseline;
+        gap: 12px;
+        margin-bottom: 16px;
+      }
+      h1 {
+        margin: 0;
+        font-size: 24px;
+      }
+      .badge {
+        padding: 4px 12px;
+        background: linear-gradient(135deg, var(--accent), var(--accent-2));
+        border: none;
+        border-radius: 999px;
+        color: white;
+        font-size: 12px;
+        font-weight: 600;
+      }
+      .row {
+        display: grid;
+        gap: 12px;
+        margin-bottom: 16px;
+      }
+      .row.two {
+        grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+      }
+      label {
+        font-size: 13px;
+        color: var(--text-secondary);
+        display: block;
+        margin-bottom: 6px;
+        font-weight: 500;
+      }
+      input,
+      textarea {
+        width: 100%;
+        padding: 12px 16px;
+        border-radius: 12px;
+        border: 2px solid var(--border);
+        background: var(--bg);
+        color: var(--text);
+        font-size: 14px;
+        transition: all 0.2s;
+      }
+      input:focus,
+      textarea:focus {
+        outline: none;
+        border-color: var(--accent);
+        box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.1);
+      }
+      textarea {
+        min-height: 90px;
+        resize: vertical;
+      }
+      button {
+        cursor: pointer;
+        padding: 14px 20px;
+        border-radius: 12px;
+        border: none;
+        color: white;
+        font-weight: 600;
+        font-size: 15px;
+        background: linear-gradient(135deg, var(--accent), var(--accent-2));
+        box-shadow: 0 4px 14px rgba(99, 102, 241, 0.4);
+        transition: all 0.2s ease;
+        width: 100%;
+      }
+      button:hover:not(:disabled) {
+        transform: translateY(-2px);
+        box-shadow: 0 6px 20px rgba(99, 102, 241, 0.5);
+      }
+      button:disabled {
+        opacity: 0.6;
+        cursor: not-allowed;
+      }
+      button:active:not(:disabled) {
+        transform: translateY(0);
+        box-shadow: 0 2px 8px rgba(99, 102, 241, 0.3);
+      }
+      .slots {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(100px, 1fr));
+        gap: 12px;
+        margin: 16px 0;
+      }
+      .slot {
+        background: linear-gradient(
+          135deg,
+          rgba(255, 255, 255, 0.9),
+          rgba(255, 255, 255, 0.7)
+        );
+        backdrop-filter: blur(10px);
+        border: 2px solid rgba(255, 255, 255, 0.3);
+        border-radius: 20px;
+        min-height: 120px;
+        display: grid;
+        place-items: center;
+        font-size: 48px;
+        box-shadow: 0 8px 24px var(--shadow),
+          inset 0 1px 0 rgba(255, 255, 255, 0.5);
+        transition: all 0.2s;
+      }
+      .slot:hover {
+        transform: scale(1.02);
+      }
+      .slot.spinning {
+        animation: slotSpin 0.1s infinite;
+      }
+      @keyframes slotSpin {
+        0%,
+        100% {
+          transform: translateY(0);
+        }
+        50% {
+          transform: translateY(-4px);
+        }
+      }
+      .result {
+        padding: 16px 20px;
+        border-radius: 16px;
+        background: linear-gradient(
+          135deg,
+          rgba(16, 185, 129, 0.15),
+          rgba(16, 185, 129, 0.1)
+        );
+        border: 2px solid rgba(16, 185, 129, 0.3);
+        color: #047857;
+        font-weight: 700;
+        font-size: 18px;
+        margin-bottom: 12px;
+        text-align: center;
+        box-shadow: 0 4px 12px rgba(16, 185, 129, 0.2);
+      }
+      .quote {
+        padding: 14px 18px;
+        border-radius: 16px;
+        background: linear-gradient(
+          135deg,
+          rgba(99, 102, 241, 0.15),
+          rgba(139, 92, 246, 0.1)
+        );
+        border: 2px solid rgba(99, 102, 241, 0.3);
+        color: #4338ca;
+        font-size: 15px;
+        text-align: center;
+        font-weight: 500;
+        box-shadow: 0 4px 12px rgba(99, 102, 241, 0.2);
+      }
+      .spin-count {
+        text-align: center;
+        color: var(--muted);
+        font-size: 13px;
+        margin-top: 8px;
+      }
+      .grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+        gap: 12px;
+        margin-top: 20px;
+      }
+      .panel {
+        padding: 16px;
+        border-radius: 16px;
+        background: rgba(255, 255, 255, 0.6);
+        backdrop-filter: blur(10px);
+        border: 1px solid rgba(255, 255, 255, 0.3);
+        box-shadow: 0 4px 12px var(--shadow);
+      }
+      .muted {
+        color: var(--text-secondary);
+        font-size: 13px;
+        margin: 4px 0 0;
+      }
+      ul {
+        margin: 8px 0;
+        padding-left: 20px;
+        color: var(--text-secondary);
+      }
+      li {
+        margin: 6px 0;
+        line-height: 1.5;
+      }
+    </style>
+  </head>
+  <body>
+    <nav>
+      <a href="/">할까말까 룰렛</a>
+      <div id="nav-links">
+        <span
+          id="user-info"
+          style="
+            margin-right: 12px;
+            color: var(--text-secondary);
+            font-size: 14px;
+          "
+        ></span>
+        <a href="/login-page" id="login-link">로그인</a>
+        <a
+          href="#"
+          id="logout-link"
+          style="display: none"
+          onclick="handleLogout(event)"
+          >로그아웃</a
+        >
+      </div>
+    </nav>
+
+    <div class="card">
+      <div class="header">
+        <h1>할까말까 결정 룰렛</h1>
+        <span class="badge">프로토타입</span>
+      </div>
+
+      <div class="row two">
+        <div>
+          <label>고민 제목</label>
+          <input id="title" placeholder="예: 과제 지금 시작할까?" />
+        </div>
+        <div>
+          <label>상황/메모 (선택)</label>
+          <input id="context" placeholder="예: 마감은 내일, 지금 피곤함 ㅋㅋ" />
+        </div>
+      </div>
+
+      <button id="spinBtn">룰렛 돌리기</button>
+
+      <div class="slots" style="margin-top: 16px">
+        <div class="slot" id="slot1">⚡</div>
+        <div class="slot" id="slot2">⚡</div>
+        <div class="slot" id="slot3">⚡</div>
+      </div>
+
+      <div id="resultBox" style="display: none; margin-top: 16px">
+        <div class="result" id="resultText"></div>
+        <div class="quote" id="quoteText"></div>
+        <div class="spin-count" id="spinCountText"></div>
+        <button id="confirmBtn" style="margin-top: 12px">
+          결정 확인 페이지로 이동
+        </button>
+      </div>
+
+      <div class="grid">
+        <div class="panel">
+          <strong>통계</strong>
+          <p class="muted" id="statsText">아직 없음</p>
+        </div>
+        <div class="panel">
+          <strong>최근 결정</strong>
+          <ul id="recentList">
+            <li>아직 없음</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="grid" style="margin-top: 20px">
+        <div class="panel">
+          <strong>할래요 vs 안할래요</strong>
+          <canvas id="pieChart" style="max-height: 250px"></canvas>
+        </div>
+        <div class="panel">
+          <strong>시간별 결정 추이 (최근 7일)</strong>
+          <canvas id="lineChart" style="max-height: 250px"></canvas>
+        </div>
+      </div>
+
+      <div class="panel" style="margin-top: 20px">
+        <strong>후회 정도 추이 (최근 7일)</strong>
+        <canvas id="regretChart" style="max-height: 200px"></canvas>
+      </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    <script>
+      // 인증 관련 함수
+      // 쿠키는 자동으로 전송되므로 헤더 설정 불필요
+      function getAuthHeaders() {
+        return {
+          "Content-Type": "application/json",
+        };
+      }
+
+      async function checkAuth() {
+        const user = localStorage.getItem("user");
+
+        // 사용자 정보 표시 (로그인한 경우)
+        if (user) {
+          try {
+            const userData = JSON.parse(user);
+            if (userData && userData.email) {
+              const userInfoEl = document.getElementById("user-info");
+              const loginLink = document.getElementById("login-link");
+              const logoutLink = document.getElementById("logout-link");
+
+              if (userInfoEl) {
+                userInfoEl.textContent = `${userData.email}님`;
+              }
+              if (loginLink) {
+                loginLink.style.display = "none";
+              }
+              if (logoutLink) {
+                logoutLink.style.display = "inline";
+              }
+            }
+          } catch (e) {
+            console.error("User data parse error:", e);
+          }
+        } else {
+          // 로그인하지 않은 경우 기본 UI 표시
+          const userInfoEl = document.getElementById("user-info");
+          const loginLink = document.getElementById("login-link");
+          const logoutLink = document.getElementById("logout-link");
+
+          if (userInfoEl) {
+            userInfoEl.textContent = "게스트";
+          }
+          if (loginLink) {
+            loginLink.style.display = "inline";
+          }
+          if (logoutLink) {
+            logoutLink.style.display = "none";
+          }
+        }
+
+        // 로그인 없이도 사용 가능하므로 항상 true 반환
+        return true;
+      }
+
+      async function handleLogout(event) {
+        event.preventDefault();
+        // 서버에서 쿠키 삭제
+        await fetch("/logout", {
+          method: "POST",
+          credentials: "include",
+        });
+        localStorage.removeItem("user");
+        window.location.href = "/login-page";
+      }
+
+      // 페이지 로드 시 사용자 정보 표시 및 통계 로드
+      checkAuth().then(() => {
+        // 로그인 없이도 통계 로드
+        refreshStats();
+        drawGraphs();
+      });
+
+      // 더 의미있는 아이콘들
+      const slotIcons = {
+        do: ["⚡", "🚀", "✨", "💪", "🔥", "⭐", "🎯", "💎"],
+        dont: ["⏸️", "🛡️", "💭", "🌙", "🔒", "📚", "🧘", "🎨"],
+        neutral: ["⚡", "💡", "🎲", "🔮", "🌟", "💫", "🎪", "🎭"],
+      };
+
+      const spinBtn = document.getElementById("spinBtn");
+      const confirmBtn = document.getElementById("confirmBtn");
+      const resultBox = document.getElementById("resultBox");
+      const resultText = document.getElementById("resultText");
+      const quoteText = document.getElementById("quoteText");
+      const spinCountText = document.getElementById("spinCountText");
+      const recentList = document.getElementById("recentList");
+      const statsText = document.getElementById("statsText");
+
+      let latestResult = null;
+      let spinCount = 0;
+
+      const getRandomIcon = (category) => {
+        const icons = slotIcons[category] || slotIcons.neutral;
+        return icons[Math.floor(Math.random() * icons.length)];
+      };
+
+      const shuffleSlots = (result = null) => {
+        const category =
+          result === "do" ? "do" : result === "dont" ? "dont" : "neutral";
+        document.getElementById("slot1").textContent = getRandomIcon(category);
+        document.getElementById("slot2").textContent = getRandomIcon(category);
+        document.getElementById("slot3").textContent = getRandomIcon(category);
+      };
+
+      const spinAnimation = (duration = 1000, finalResult = null) =>
+        new Promise((resolve) => {
+          const start = performance.now();
+          const slots = ["slot1", "slot2", "slot3"].map((id) =>
+            document.getElementById(id)
+          );
+          slots.forEach((slot) => slot.classList.add("spinning"));
+
+          const tick = (now) => {
+            shuffleSlots();
+            if (now - start < duration) {
+              requestAnimationFrame(tick);
+            } else {
+              slots.forEach((slot) => slot.classList.remove("spinning"));
+              // 최종 결과에 맞는 아이콘 표시
+              if (finalResult) {
+                const finalIcons =
+                  finalResult === "do"
+                    ? ["⚡", "🚀", "✨"]
+                    : ["⏸️", "🛡️", "💭"];
+                slots.forEach((slot, i) => {
+                  slot.textContent =
+                    finalIcons[i] || getRandomIcon(finalResult);
+                });
+              }
+              resolve();
+            }
+          };
+          requestAnimationFrame(tick);
+        });
+
+      async function spin() {
+        const title = document.getElementById("title").value.trim();
+        const context = document.getElementById("context").value.trim();
+        if (!title) {
+          alert("제목을 입력해주세요.");
+          return;
+        }
+
+        spinBtn.disabled = true;
+        confirmBtn.style.display = "none";
+        resultBox.style.display = "none";
+
+        await spinAnimation(1000);
+
+        const res = await fetch("/spin", {
+          method: "POST",
+          headers: getAuthHeaders(),
+          credentials: "include", // 쿠키 포함
+          body: JSON.stringify({ title, context: context || null }),
+        }).then((r) => r.json());
+
+        latestResult = res;
+        spinCount++;
+
+        resultText.textContent =
+          res.result === "do" ? "✅ 할래요 (DO)" : "⏸️ 안할래요 (DON'T)";
+        quoteText.textContent = res.quote;
+        spinCountText.textContent = `이 고민에 대해 ${spinCount}번 돌렸어요`;
+
+        resultBox.style.display = "block";
+        confirmBtn.style.display = "block";
+        spinBtn.disabled = false;
+      }
+
+      confirmBtn.addEventListener("click", () => {
+        if (!latestResult) return;
+        // 결과를 localStorage에 저장하고 확인 페이지로 이동
+        localStorage.setItem(
+          "pendingDecision",
+          JSON.stringify({
+            ...latestResult,
+            title: document.getElementById("title").value.trim(),
+            context: document.getElementById("context").value.trim(),
+            spin_count: spinCount,
+          })
+        );
+        window.location.href = "/confirm-page";
+      });
+
+      let pieChart = null;
+      let lineChart = null;
+      let regretChart = null;
+
+      async function refreshStats() {
+        console.log("refreshStats: 통계 데이터 로드 시작");
+        // localStorage에서 저장된 결정들 가져오기
+        const localDecisions = JSON.parse(
+          localStorage.getItem("localDecisions") || "[]"
+        );
+
+        // 서버에서도 가져오기 (DB 데이터)
+        try {
+          const data = await fetch("/stats", {
+            headers: { "Content-Type": "application/json" },
+          }).then((r) => r.json());
+
+          // localStorage와 서버 데이터 합치기
+          const allDecisions = [
+            ...localDecisions,
+            ...(data.recent_decisions || []),
+          ];
+
+          // 통계 계산
+          const total = allDecisions.length;
+          const do_count = allDecisions.filter((d) => d.result === "do").length;
+          const dont_count = allDecisions.filter(
+            (d) => d.result === "dont"
+          ).length;
+
+          statsText.textContent = `총 ${total}건 · 할래요 ${do_count} / 안할래요 ${dont_count}`;
+
+          recentList.innerHTML = "";
+          if (allDecisions.length === 0) {
+            recentList.innerHTML = "<li>아직 없음</li>";
+            return;
+          }
+
+          allDecisions
+            .slice()
+            .reverse()
+            .forEach((d) => {
+              const li = document.createElement("li");
+              li.textContent = `[${d.result}] ${d.title} — ${d.quote || ""}`;
+              recentList.appendChild(li);
+            });
+        } catch (error) {
+          console.error("통계 로드 오류:", error);
+          // localStorage 데이터만 사용
+          const total = localDecisions.length;
+          const do_count = localDecisions.filter(
+            (d) => d.result === "do"
+          ).length;
+          const dont_count = localDecisions.filter(
+            (d) => d.result === "dont"
+          ).length;
+          statsText.textContent = `총 ${total}건 · 할래요 ${do_count} / 안할래요 ${dont_count}`;
+
+          recentList.innerHTML = "";
+          if (localDecisions.length === 0) {
+            recentList.innerHTML = "<li>아직 없음</li>";
+            return;
+          }
+
+          localDecisions
+            .slice()
+            .reverse()
+            .forEach((d) => {
+              const li = document.createElement("li");
+              li.textContent = `[${d.result}] ${d.title} — ${d.quote || ""}`;
+              recentList.appendChild(li);
+            });
+        }
+      }
+
+      async function drawGraphs() {
+        console.log("drawGraphs: 그래프 데이터 로드 시작");
+        // localStorage에서 저장된 결정들 가져오기
+        const localDecisions = JSON.parse(
+          localStorage.getItem("localDecisions") || "[]"
+        );
+
+        // 서버에서도 가져오기 (DB 데이터)
+        let serverData = { decisions: [] };
+        try {
+          serverData = await fetch("/stats/graph", {
+            headers: { "Content-Type": "application/json" },
+          }).then((r) => r.json());
+        } catch (error) {
+          console.warn("서버 데이터 로드 실패, localStorage만 사용:", error);
+        }
+
+        // localStorage와 서버 데이터 합치기
+        const allDecisions = [
+          ...localDecisions,
+          ...(serverData.decisions || []),
+        ];
+
+        // 서버 데이터가 있으면 그대로 사용, 없으면 localStorage 데이터로 계산
+        let graphData;
+        if (serverData.decisions && serverData.decisions.length > 0) {
+          graphData = serverData;
+        } else if (allDecisions.length > 0) {
+          // localStorage 데이터로 계산
+          const total_do = allDecisions.filter((d) => d.result === "do").length;
+          const total_dont = allDecisions.filter(
+            (d) => d.result === "dont"
+          ).length;
+
+          // 날짜별로 그룹화
+          const dateMap = {};
+          allDecisions.forEach((d) => {
+            const date = (
+              d.decided_at ||
+              d.created_at ||
+              new Date().toISOString()
+            ).substring(0, 10);
+            if (!dateMap[date]) {
+              dateMap[date] = { do: 0, dont: 0 };
+            }
+            if (d.result === "do") dateMap[date].do++;
+            else dateMap[date].dont++;
+          });
+
+          const sortedDates = Object.keys(dateMap).sort();
+          const do_counts = sortedDates.map((d) => dateMap[d].do);
+          const dont_counts = sortedDates.map((d) => dateMap[d].dont);
+
+          // 후회 데이터
+          const regretDecisions = allDecisions.filter(
+            (d) => d.regret_level !== null && d.regret_level !== undefined
+          );
+          const regret_dates = regretDecisions.map((d) =>
+            (
+              d.decided_at ||
+              d.created_at ||
+              new Date().toISOString()
+            ).substring(0, 10)
+          );
+          const regret_levels = regretDecisions.map((d) => d.regret_level);
+
+          graphData = {
+            total_do: total_do,
+            total_dont: total_dont,
+            dates: sortedDates,
+            do_counts: do_counts,
+            dont_counts: dont_counts,
+            regret_levels: regret_levels,
+            regret_dates: regret_dates,
+          };
+        } else {
+          // 데이터가 없음
+          document.getElementById("pieChart").parentElement.innerHTML =
+            "<p class='muted'>아직 결정이 없습니다</p>";
+          document.getElementById("lineChart").parentElement.innerHTML =
+            "<p class='muted'>아직 결정이 없습니다</p>";
+          document.getElementById("regretChart").parentElement.innerHTML =
+            "<p class='muted'>아직 결정이 없습니다</p>";
+          return;
+        }
+
+        drawGraphsWithData(graphData);
+      }
+
+      function drawGraphsWithData(data) {
+        if (data.message || (data.total_do === 0 && data.total_dont === 0)) {
+          document.getElementById("pieChart").parentElement.innerHTML =
+            "<p class='muted'>아직 결정이 없습니다</p>";
+          document.getElementById("lineChart").parentElement.innerHTML =
+            "<p class='muted'>아직 결정이 없습니다</p>";
+          document.getElementById("regretChart").parentElement.innerHTML =
+            "<p class='muted'>아직 결정이 없습니다</p>";
+          return;
+        }
+
+        // 1. 파이 차트 (할래요 vs 안할래요)
+        const pieCtx = document.getElementById("pieChart").getContext("2d");
+        if (pieChart) pieChart.destroy();
+        pieChart = new Chart(pieCtx, {
+          type: "pie",
+          data: {
+            labels: ["할래요", "안할래요"],
+            datasets: [
+              {
+                data: [data.total_do, data.total_dont],
+                backgroundColor: [
+                  "rgba(99, 102, 241, 0.8)",
+                  "rgba(239, 68, 68, 0.8)",
+                ],
+                borderColor: ["rgba(99, 102, 241, 1)", "rgba(239, 68, 68, 1)"],
+                borderWidth: 2,
+              },
+            ],
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: true,
+            plugins: {
+              legend: {
+                position: "bottom",
+              },
+            },
+          },
+        });
+
+        // 2. 라인 차트 (시간별 결정 추이)
+        const lineCtx = document.getElementById("lineChart").getContext("2d");
+        if (lineChart) lineChart.destroy();
+        lineChart = new Chart(lineCtx, {
+          type: "line",
+          data: {
+            labels: data.dates.map((d) => d.substring(5)), // MM-DD 형식
+            datasets: [
+              {
+                label: "할래요",
+                data: data.do_counts,
+                borderColor: "rgba(99, 102, 241, 1)",
+                backgroundColor: "rgba(99, 102, 241, 0.1)",
+                tension: 0.4,
+                fill: true,
+              },
+              {
+                label: "안할래요",
+                data: data.dont_counts,
+                borderColor: "rgba(239, 68, 68, 1)",
+                backgroundColor: "rgba(239, 68, 68, 0.1)",
+                tension: 0.4,
+                fill: true,
+              },
+            ],
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: true,
+            scales: {
+              y: {
+                beginAtZero: true,
+                ticks: {
+                  stepSize: 1,
+                },
+              },
+            },
+            plugins: {
+              legend: {
+                position: "bottom",
+              },
+            },
+          },
+        });
+
+        // 3. 후회 정도 추이
+        if (data.regret_levels && data.regret_levels.length > 0) {
+          const regretCtx = document
+            .getElementById("regretChart")
+            .getContext("2d");
+          if (regretChart) regretChart.destroy();
+          regretChart = new Chart(regretCtx, {
+            type: "line",
+            data: {
+              labels: data.regret_dates.map((d) => d.substring(5)), // MM-DD 형식
+              datasets: [
+                {
+                  label: "후회 정도 (0-10)",
+                  data: data.regret_levels,
+                  borderColor: "rgba(245, 158, 11, 1)",
+                  backgroundColor: "rgba(245, 158, 11, 0.1)",
+                  tension: 0.4,
+                  fill: true,
+                },
+              ],
+            },
+            options: {
+              responsive: true,
+              maintainAspectRatio: true,
+              scales: {
+                y: {
+                  beginAtZero: true,
+                  max: 10,
+                  ticks: {
+                    stepSize: 1,
+                  },
+                },
+              },
+              plugins: {
+                legend: {
+                  position: "bottom",
+                },
+              },
+            },
+          });
+        } else {
+          document.getElementById("regretChart").parentElement.innerHTML =
+            "<p class='muted'>후회 정도 데이터가 없습니다</p>";
+        }
+      }
+
+      spinBtn.addEventListener("click", spin);
+
+      // 저장 후 그래프도 새로고침하도록 수정
+      const originalRefreshStats = refreshStats;
+      refreshStats = async function () {
+        await originalRefreshStats();
+        await drawGraphs();
+      };
+
+      // 페이지 로드 시 초기 아이콘 설정
+      shuffleSlots();
+    </script>
+  </body>
+</html>
